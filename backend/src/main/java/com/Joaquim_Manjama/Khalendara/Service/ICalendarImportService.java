@@ -5,6 +5,7 @@ import com.Joaquim_Manjama.Khalendara.DTO.EventRequestDTO;
 import com.Joaquim_Manjama.Khalendara.DTO.ICalendarImportDTO;
 import com.Joaquim_Manjama.Khalendara.DTO.UserDTO;
 import com.Joaquim_Manjama.Khalendara.Exception.EventException;
+import com.Joaquim_Manjama.Khalendara.Exception.ImportException;
 import com.Joaquim_Manjama.Khalendara.Utils.ICalendarParser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -51,7 +52,7 @@ public class ICalendarImportService {
                 .build()) {
 
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
+                    .uri(validateUrl(url))
                     .timeout(Duration.ofSeconds(20))
                     .GET()
                     .build();
@@ -61,7 +62,7 @@ public class ICalendarImportService {
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
             );
 
-            if (response.statusCode() != 200) {
+            if (response.statusCode() != 200 && response.statusCode() != 301 && response.statusCode() != 302) {
                 throw EventException.EventImportFailed();
             }
 
@@ -69,8 +70,33 @@ public class ICalendarImportService {
             return content;
 
         } catch (Exception e) {
-            e.printStackTrace();
+            throw EventException.EventImportFailed();
         }
-        return null;
+    }
+
+    private static URI validateUrl(String url) {
+        URI uri = URI.create(url);
+        String scheme = uri.getScheme();
+
+        boolean https = "https".equalsIgnoreCase(scheme);
+        boolean http = "http".equalsIgnoreCase(scheme);
+
+        if ((!http && !https)
+                || uri.getHost() == null
+                || uri.getRawUserInfo() != null
+                || uri.getRawFragment() != null
+                || uri.getRawQuery() != null
+                || uri.getRawPath() == null
+                || !uri.getRawPath().endsWith(".ics")) {
+            throw ImportException.InvalidUrl();
+        }
+
+        int allowedPort = https ? 443 : 80;
+
+        if (uri.getPort() != -1 && uri.getPort() != allowedPort) {
+            throw ImportException.PortNotAllowed();
+        }
+
+        return uri;
     }
 }
