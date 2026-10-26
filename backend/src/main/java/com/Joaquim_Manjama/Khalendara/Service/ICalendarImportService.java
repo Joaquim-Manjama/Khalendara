@@ -10,6 +10,7 @@ import com.Joaquim_Manjama.Khalendara.Utils.ICalendarParser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -44,7 +45,6 @@ public class ICalendarImportService {
         return events;
     }
 
-
     private static String fetchCalendarData(String url) {
 
         try (HttpClient client = HttpClient.newBuilder()
@@ -76,8 +76,11 @@ public class ICalendarImportService {
 
             return content;
 
-        } catch (Exception e) {
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             throw EventException.EventImportFailed();
+        } catch (IOException e) {
+            throw EventException.EventFetchFailed();
         }
     }
 
