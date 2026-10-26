@@ -1,6 +1,8 @@
 package com.Joaquim_Manjama.Khalendara.Exception;
+import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
+@Getter
 public class EventException extends RuntimeException {
 
     private final HttpStatus status;
@@ -9,8 +11,6 @@ public class EventException extends RuntimeException {
         super(message);
         this.status = status;
     }
-
-    public HttpStatus getStatus() {return status;}
 
     public static EventException IncorectDateOrTimeFormat() {
         return new EventException(HttpStatus.BAD_REQUEST, "Invalid date or time format. Expecting YYYY-MM-DD, HH:MM");
@@ -36,7 +36,7 @@ public class EventException extends RuntimeException {
         return new EventException(HttpStatus.INTERNAL_SERVER_ERROR, "Event import failed.");
     }
 
-    public static EventException TooManyEvents() {
-        return new EventException(HttpStatus.CONTENT_TOO_LARGE, "Can only import 50 events at once!");
+    public static EventException EventFetchFailed() {
+        return new EventException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to fetch calendar.");
     }
 }

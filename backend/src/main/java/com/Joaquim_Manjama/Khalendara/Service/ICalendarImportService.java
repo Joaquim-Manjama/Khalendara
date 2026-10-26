@@ -46,6 +46,7 @@ public class ICalendarImportService {
 
 
     private static String fetchCalendarData(String url) {
+
         try (HttpClient client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .followRedirects(HttpClient.Redirect.NORMAL)
@@ -63,10 +64,16 @@ public class ICalendarImportService {
             );
 
             if (response.statusCode() != 200 && response.statusCode() != 301 && response.statusCode() != 302) {
-                throw EventException.EventImportFailed();
+                throw EventException.EventFetchFailed();
             }
 
             String content = response.body();
+            byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+
+            int maxBytes = 1_000_000;
+
+            if (bytes.length > maxBytes) throw ImportException.FileTooLarge();
+
             return content;
 
         } catch (Exception e) {

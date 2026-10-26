@@ -76,7 +76,7 @@ export default function App() {
     if (!form.checkValidity()) {
       const invalid = Array.from(form.elements).find((element) => element instanceof HTMLInputElement && !element.validity.valid) as HTMLInputElement | undefined
       setError(true)
-      setNotice(invalid?.validity.typeMismatch ? 'Please enter a valid email address.' : `Please enter ${invalid?.name === 'firstName' ? 'your first name' : invalid?.name === 'lastName' ? 'your last name' : invalid?.name === 'email' ? 'your email address' : 'your password'}.`)
+      setNotice(invalid?.validity.typeMismatch ? 'Please enter a valid email address.' : invalid?.name === 'confirmPassword' ? 'Please confirm your password.' : `Please enter ${invalid?.name === 'firstName' ? 'your first name' : invalid?.name === 'lastName' ? 'your last name' : invalid?.name === 'email' ? 'your email address' : 'your password'}.`)
       invalid?.focus()
       return
     }
@@ -86,6 +86,11 @@ export default function App() {
       password: String(fields.get('password') ?? ''),
     }
     if (mode === 'register') {
+      if (payload.password !== String(fields.get('confirmPassword') ?? '')) {
+        setError(true)
+        setNotice('Passwords do not match. Please try again.')
+        return
+      }
       payload.firstName = String(fields.get('firstName') ?? '').trim()
       payload.lastName = String(fields.get('lastName') ?? '').trim()
       if (!payload.firstName || !payload.lastName) { setError(true); setNotice('Please enter your first and last name.'); return }
@@ -132,7 +137,7 @@ export default function App() {
           {mode === 'register' && <div className="grid grid-cols-2 gap-3">{[['firstName', 'First name'], ['lastName', 'Last name']].map(([name, label]) => <div key={name}><label htmlFor={name} className="mb-2 block text-xs font-medium text-heading">{label}</label><input id={name} name={name} required maxLength={100} autoComplete={name === 'firstName' ? 'given-name' : 'family-name'} className="field"/></div>)}</div>}
           <div><label htmlFor="email" className="mb-2 block text-xs font-medium text-heading">Email address</label><input id="email" name="email" type="email" required autoComplete="username" placeholder="you@example.com" className="field"/></div>
           <div><div className="mb-2 flex items-center justify-between"><label htmlFor="password" className="text-xs font-medium text-heading">Password</label>{mode === 'login' && <button type="button" onClick={()=>pending('Password recovery')} className="text-xs font-medium text-brand hover:text-brand-hover">Forgot password?</button>}</div><div className="relative"><input id="password" name="password" type={visible ? 'text' : 'password'} required autoComplete={mode === 'register' ? 'new-password' : 'current-password'} placeholder="Enter your password" className="field pr-16"/><button type="button" aria-controls="password" aria-pressed={visible} onClick={()=>setVisible(!visible)} className="absolute inset-y-0 right-4 text-xs font-medium text-secondary">{visible ? 'Hide' : 'Show'}</button></div></div>
-          
+          {mode === 'register' && <div><label htmlFor="confirmPassword" className="mb-2 block text-xs font-medium text-heading">Confirm password</label><input id="confirmPassword" name="confirmPassword" type={visible ? 'text' : 'password'} required autoComplete="new-password" placeholder="Re-enter your password" className="field"/></div>}
           <button type="submit" className="flex h-12 w-full items-center justify-center gap-3 rounded-xl bg-brand text-sm font-semibold text-white hover:bg-brand-hover">{loading ? (mode === 'login' ? 'Signing in…' : 'Creating account…') : (mode === 'login' ? 'Sign in' : 'Create account')} <span aria-hidden="true">→</span></button>
         </fieldset>
         {notice && <div id="auth-feedback" ref={feedbackRef} tabIndex={-1} role={error ? 'alert' : 'status'} className={`auth-feedback rounded-xl border p-4 text-sm leading-5 ${error ? 'auth-feedback-error' : success ? 'auth-feedback-success' : 'border-brand-border bg-brand-subtle text-body'}`}><p className="mb-1 flex items-center gap-2 font-semibold">{success && <span aria-hidden="true">✓</span>}{error ? 'Unable to continue' : success ? 'Success' : 'Update'}</p><p>{notice}</p></div>}

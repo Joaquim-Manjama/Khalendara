@@ -283,3 +283,16 @@ test('calendar import reports backend failures and rejects malformed event lists
     await assert.rejects(importCalendarEvents('import-user', 'https://example.com/calendar.ics', 'WORK'), /unexpected import response/)
   }
 })
+
+test('calendar import preserves backend size and validation error messages', async () => {
+  const message = 'File must be 1 MB or less';
+  for (const body of [
+    { status: 'CONTENT_TOO_LARGE', message },
+    { detail: message, error: 'Payload Too Large' },
+    { message: '', error: message },
+    message,
+  ]) {
+    globalThis.fetch = async () => Response.json(body, { status: 413 })
+    await assert.rejects(importCalendarEvents('import-user', 'https://example.com/calendar.ics', 'WORK'), { message })
+  }
+})

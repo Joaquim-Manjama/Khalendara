@@ -31,8 +31,12 @@ async function request(path: string, options: RequestInit = {}) {
     const body = await response.text()
     let data: unknown = null
     try { data = JSON.parse(body) } catch { /* Plain-text errors are also supported. */ }
-    const message = data && typeof data === 'object' && 'message' in data && typeof data.message === 'string'
-      ? data.message
+    const backendMessage = data && typeof data === 'object'
+      ? ['message', 'detail', 'error'].map(key => (data as Record<string, unknown>)[key])
+        .find((value): value is string => typeof value === 'string' && value.trim().length > 0)
+      : undefined
+    const message = backendMessage
+      ? backendMessage
       : typeof data === 'string' ? data
       : data === null && body.trim() && !/^\s*</.test(body) ? body
       : 'Something went wrong. Please try again.'

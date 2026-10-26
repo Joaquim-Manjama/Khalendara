@@ -1,20 +1,24 @@
 package com.Joaquim_Manjama.Khalendara.Exception;
 
+import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
+@Getter
 public class ImportException extends RuntimeException {
 
-    private HttpStatus status;
+    private final HttpStatus status;
 
     public ImportException(HttpStatus status, String message) {
         super(message);
         this.status = status;
     }
 
-    public HttpStatus getStatus() {return this.status;}
-
     public static ImportException InvalidUrl() {
         return new ImportException(HttpStatus.BAD_REQUEST, "Invalid URL");
+    }
+
+    public static ImportException FileTooLarge() {
+        return new ImportException(HttpStatus.CONTENT_TOO_LARGE, "File must be 1 MB or less");
     }
 
     public static ImportException PortNotAllowed() {
