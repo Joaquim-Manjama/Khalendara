@@ -9,6 +9,7 @@ import com.Joaquim_Manjama.Khalendara.Exception.ImportException;
 import com.Joaquim_Manjama.Khalendara.Utils.ICalendarParser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.net.URI;
@@ -27,6 +28,7 @@ public class ICalendarImportService {
     @Autowired
     EventService eventService;
 
+    @Transactional
     public List<EventDTO> importEvents(UserDTO userDTO, ICalendarImportDTO calendarImportDTO) {
         List<EventDTO> events = new ArrayList<>();
 
