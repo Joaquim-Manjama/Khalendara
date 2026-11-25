@@ -1,5 +1,6 @@
 package com.Joaquim_Manjama.Khalendara.Service;
 
+import com.Joaquim_Manjama.Khalendara.DTO.CalImportDTO;
 import com.Joaquim_Manjama.Khalendara.DTO.ICSImport;
 import com.Joaquim_Manjama.Khalendara.DTO.UserDTO;
 import com.Joaquim_Manjama.Khalendara.Exception.AuthException;
@@ -21,14 +22,13 @@ public class CalImportService {
     @Autowired
     private UserRepository userRepository;
 
-    public ICSImport addCalImportById(ICSImport icsImport, UserDTO userDTO) {
+    public CalImportDTO addCalImportById(ICSImport icsImport, UserDTO userDTO) {
         User user = getUser(userDTO);
         CalImport calImport =  new CalImport();
         calImport.setUrl(icsImport.url());
         calImport.setTitle(icsImport.title());
         calImport.setUser(user);
-        calImportRepository.save(calImport);
-        return icsImport;
+        return convertToDTO(calImportRepository.save(calImport));
     }
 
     private User getUser(UserDTO userDTO) {
@@ -37,5 +37,13 @@ public class CalImportService {
         if (optionalUser.isEmpty()) throw AuthException.UserNotFound();
 
         return optionalUser.get();
+    }
+
+    private CalImportDTO convertToDTO(CalImport calImport) {
+        return new CalImportDTO(
+                calImport.getId(),
+                calImport.getUrl(),
+                calImport.getTitle()
+        );
     }
 }

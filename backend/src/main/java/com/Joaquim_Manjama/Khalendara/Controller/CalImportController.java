@@ -1,5 +1,6 @@
 package com.Joaquim_Manjama.Khalendara.Controller;
 
+import com.Joaquim_Manjama.Khalendara.DTO.CalImportDTO;
 import com.Joaquim_Manjama.Khalendara.DTO.ICSImport;
 import com.Joaquim_Manjama.Khalendara.DTO.UserDTO;
 import com.Joaquim_Manjama.Khalendara.Model.CalImport;
@@ -22,7 +23,8 @@ public class CalImportController {
 
     @PostMapping("/ics")
     public ResponseEntity<?> importCalImport(@RequestBody ICSImport icsImport, @AuthenticationPrincipal UserDTO userDTO) {
-        ICSImport calImport = calImportService.addCalImportById(icsImport, userDTO);
+        CalImportDTO calImport = calImportService.addCalImportById(icsImport, userDTO);
         return new ResponseEntity<>(calImport, HttpStatus.OK);
     }
+
 }
