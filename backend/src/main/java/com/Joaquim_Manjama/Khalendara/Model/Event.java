@@ -34,7 +34,7 @@ public class Event {
     private LocalDate date;
 
     @Column(nullable = false, columnDefinition = "boolean default false")
-    private boolean allDay;
+    private Boolean allDay;
 
     private LocalTime startTime;
 
@@ -46,4 +46,8 @@ public class Event {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "calImport_id")
+    private CalImport calImport;
 }

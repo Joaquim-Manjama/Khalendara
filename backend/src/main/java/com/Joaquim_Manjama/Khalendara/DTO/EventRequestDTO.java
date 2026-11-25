@@ -7,7 +7,7 @@ public record EventRequestDTO(
         String date,
         String startTime,
         String endTime,
-        boolean allDay,
+        Boolean allDay,
         String eventCategory
 ) {
 }

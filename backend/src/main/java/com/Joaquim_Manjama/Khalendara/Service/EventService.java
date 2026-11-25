@@ -111,7 +111,7 @@ public class EventService {
                 event.getDate().toString(),
                 event.getStartTime() == null ? null : event.getStartTime().toString(),
                 event.getEndTime() == null ? null : event.getEndTime().toString(),
-                event.isAllDay(),
+                event.getAllDay(),
                 event.getEventCategory().toString()
         );
     }
