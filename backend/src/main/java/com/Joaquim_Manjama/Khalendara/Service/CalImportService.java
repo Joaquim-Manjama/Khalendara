@@ -39,7 +39,7 @@ public class CalImportService {
         CalImport calImport = convertToEntity(calImportRequestDTO);
         calImport.setUser(user);
         CalImport calendar = calImportRepository.save(calImport);
-        importEvents(calendar.getId());
+        importEvents(calendar.getId(), userDTO);
         return convertToDTO(calendar);
     }
 
@@ -56,6 +56,7 @@ public class CalImportService {
 
             String content = ICSCalendarImportService.fetchCalendarData(calImport.getUrl());
             List<Event> events = ICalendarParser.parseCalendar(content, calImport);
+            eventRepository.deleteAllByCalImportId(calImport.getId());
             eventRepository.saveAll(events);
 
             return events.stream().map(this::convertToDTO).toList();

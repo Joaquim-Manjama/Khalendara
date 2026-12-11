@@ -11,4 +11,5 @@ public interface EventRepository extends JpaRepository<Event, String> {
     List<Event> findByUserId(String userId);
     Optional<Event> findByIdAndUserId(String id, String userId);
     List<Event> findByUserIdAndDate(String userId,  LocalDate eventDate);
+    void deleteAllByCalImportId(String calImportId);
 }
