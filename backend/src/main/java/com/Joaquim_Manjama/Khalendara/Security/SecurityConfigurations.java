@@ -89,6 +89,12 @@ public class SecurityConfigurations {
                 .csrf(AbstractHttpConfigurer::disable)
                 .oauth2ResourceServer(oauth -> oauth
                         .bearerTokenResolver(request -> {
+                            // Public authentication endpoints must work with stale cookies.
+                            String path = request.getServletPath();
+                            if ("POST".equals(request.getMethod())
+                                    && ("/auth/login".equals(path) || "/auth/register".equals(path))) {
+                                return null;
+                            }
                             Cookie[] cookies = request.getCookies();
                             if (cookies == null) return null;
 

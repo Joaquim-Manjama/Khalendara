@@ -1,6 +1,8 @@
 package com.Joaquim_Manjama.Khalendara.Exception;
+import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
+@Getter
 public class AuthException extends RuntimeException {
 
     private final HttpStatus status;
@@ -9,8 +11,6 @@ public class AuthException extends RuntimeException {
         super(message);
         this.status = status;
     }
-
-    public HttpStatus getStatus() {return this.status;}
 
     public static AuthException UserNotFound() {
         return new AuthException(

@@ -25,14 +25,18 @@ function readCachedUser(): UserProfile | null {
 async function request(path: string, options: RequestInit = {}) {
   let response: Response
   try {
-    response = await fetch(`${BACKEND_URL}${path}`, { ...options, credentials: 'include', signal: AbortSignal.timeout(15000) })
+    response = await fetch(`${BACKEND_URL}${path}`, { ...options, credentials: 'include', signal: options.signal ?? AbortSignal.timeout(15000) })
   } catch { throw new Error('Unable to reach the server. Please try again shortly.') }
   if (!response.ok) {
     const body = await response.text()
     let data: unknown = null
     try { data = JSON.parse(body) } catch { /* Plain-text errors are also supported. */ }
-    const message = data && typeof data === 'object' && 'message' in data && typeof data.message === 'string'
-      ? data.message
+    const backendMessage = data && typeof data === 'object'
+      ? ['message', 'detail', 'error'].map(key => (data as Record<string, unknown>)[key])
+        .find((value): value is string => typeof value === 'string' && value.trim().length > 0)
+      : undefined
+    const message = backendMessage
+      ? backendMessage
       : typeof data === 'string' ? data
       : data === null && body.trim() && !/^\s*</.test(body) ? body
       : 'Something went wrong. Please try again.'
@@ -62,7 +66,7 @@ export async function getCurrentUser(forceRefresh = false): Promise<UserProfile>
 
 export interface EventPayload {
   title: string; description: string; location: string; date: string
-  startTime: string; endTime: string; eventCategory: string
+  startTime: string | null; endTime: string | null; allDay?: boolean; eventCategory: string
 }
 export interface EventDTO extends EventPayload { id: string }
 export async function createCalendarEvent(payload: EventPayload): Promise<EventDTO> {
@@ -77,15 +81,19 @@ export async function createCalendarEvent(payload: EventPayload): Promise<EventD
 }
 
 const EVENT_CACHE_MAX_AGE = 5 * 60 * 1000
-const eventCacheKey = (userId: string) => `khalendara-api-events-v2-${userId}`
+const eventCacheKey = (userId: string) => `khalendara-api-events-v3-${userId}`
 function isEventDTO(data: unknown): data is EventDTO {
   if (!data || typeof data !== 'object') return false
   const event = data as Record<string, unknown>
-  return ['id', 'title', 'description', 'location', 'date', 'startTime', 'endTime', 'eventCategory']
+  return ['id', 'title', 'description', 'location', 'date', 'eventCategory']
     .every(key => typeof event[key] === 'string')
     && /^\d{4}-\d{2}-\d{2}$/.test(String(event.date))
-    && /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.test(String(event.startTime))
-    && /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.test(String(event.endTime))
+    && (event.allDay === undefined || typeof event.allDay === 'boolean')
+    && (event.allDay === true
+      ? event.startTime === null && event.endTime === null
+      : typeof event.startTime === 'string' && typeof event.endTime === 'string'
+        && /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.test(event.startTime)
+        && /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.test(event.endTime))
     && ['PERSONAL', 'WORK', 'FAMILY', 'HEALTH', 'SOCIAL', 'FITNESS'].includes(String(event.eventCategory))
 }
 function readEventCache(userId: string): EventDTO[] | null {
@@ -99,8 +107,8 @@ function readEventCache(userId: string): EventDTO[] | null {
 }
 function cacheEvents(userId: string, events: EventDTO[]) {
   // Select only event fields; never cache nested user data from entity responses.
-  const safeEvents = events.map(({ id, title, description, location, date, startTime, endTime, eventCategory }) =>
-    ({ id, title, description, location, date, startTime, endTime, eventCategory }))
+  const safeEvents = events.map(({ id, title, description, location, date, startTime, endTime, allDay, eventCategory }) =>
+    ({ id, title, description, location, date, startTime, endTime, ...(allDay === undefined ? {} : { allDay }), eventCategory }))
   try { sessionStorage.setItem(eventCacheKey(userId), JSON.stringify({ events: safeEvents, savedAt: Date.now() })) }
   catch { /* Events remain available in memory. */ }
   return safeEvents
@@ -137,5 +145,27 @@ export async function updateCalendarEvent(userId: string, eventId: string, paylo
     throw new Error('The server returned an unexpected event response. Refresh your calendar before retrying.')
   }
   cacheCreatedEvent(userId, data)
+  return data
+}
+
+export async function importCalendarEvents(userId: string, calendarUrl: string, category: string): Promise<EventDTO[]> {
+  const url = calendarUrl.trim().replace(/^webcal:\/\//i, 'https://')
+  let parsed: URL
+  try { parsed = new URL(url) } catch { throw new Error('Enter a valid calendar URL.') }
+  if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Use an HTTP or HTTPS calendar URL.')
+  if (parsed.username || parsed.password) throw new Error('Use a calendar URL without a username or password in it.')
+  if (!['PERSONAL', 'WORK', 'FAMILY', 'HEALTH', 'SOCIAL', 'FITNESS'].includes(category)) {
+    throw new Error('Choose a valid category.')
+  }
+  // A failed import can still have saved some events. Never retain a stale list.
+  try { sessionStorage.removeItem(eventCacheKey(userId)) } catch { /* Storage may be unavailable. */ }
+  const response = await request('/events/imports/ics/', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url, category }), signal: AbortSignal.timeout(60000),
+  })
+  const data: unknown = await response.json().catch(() => null)
+  if (!Array.isArray(data) || !data.every(isEventDTO)) {
+    throw new Error('The server returned an unexpected import response. Refresh your calendar before retrying.')
+  }
   return data
 }

@@ -1,6 +1,8 @@
 package com.Joaquim_Manjama.Khalendara.Exception;
+import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
+@Getter
 public class EventException extends RuntimeException {
 
     private final HttpStatus status;
@@ -10,14 +12,12 @@ public class EventException extends RuntimeException {
         this.status = status;
     }
 
-    public HttpStatus getStatus() {return status;}
-
     public static EventException IncorectDateOrTimeFormat() {
         return new EventException(HttpStatus.BAD_REQUEST, "Invalid date or time format. Expecting YYYY-MM-DD, HH:MM");
     }
 
     public static EventException DataTooLarge() {
-        return new EventException(HttpStatus.BAD_REQUEST, "Title, description and location must be at most 100 characters.");
+        return new EventException(HttpStatus.BAD_REQUEST, "Title, description and location must be at most 500 characters.");
     }
 
     public static EventException MissingTitle() {
@@ -30,5 +30,13 @@ public class EventException extends RuntimeException {
 
     public static EventException EventNotFound() {
         return new EventException(HttpStatus.NOT_FOUND, "Event not found.");
+    }
+
+    public static EventException EventImportFailed() {
+        return new EventException(HttpStatus.INTERNAL_SERVER_ERROR, "Event import failed.");
+    }
+
+    public static EventException EventFetchFailed() {
+        return new EventException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to fetch calendar.");
     }
 }
