@@ -117,7 +117,7 @@ export default function App() {
     } finally { setLoading(false) }
   }
   if (sessionLoading || sessionError) return <main className="session-screen"><div className="session-card"><Mark/><h1>{sessionLoading ? 'Making space for your day…' : 'Unable to load your account'}</h1>{sessionError && <><p role="alert">{sessionError}</p><button className="field" onClick={() => void restoreSession()}>Try again</button><button className="field" onClick={() => { setSessionError(''); window.history.replaceState(null, '', '/login') }}>Go to sign in</button></>}</div></main>
-  if (user) return <Home user={user} toggleTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}/>
+  if (user) return <Home key={user.id} user={user} toggleTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}/>
   return <div className="flex min-h-svh flex-col bg-page text-body">
     <header className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-6 py-7 sm:px-12 lg:px-20">
       <a href="/" className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-heading"><span className="flex size-10 items-center justify-center rounded-xl bg-brand text-white"><Mark/></span>Khalendara<span className="text-brand">.</span></a>

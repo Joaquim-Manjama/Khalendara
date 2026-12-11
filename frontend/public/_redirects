@@ -2,4 +2,5 @@
 /users/* https://khalendara.onrender.com/users/:splat 200
 /events https://khalendara.onrender.com/events 200
 /events/* https://khalendara.onrender.com/events/:splat 200
+/imports/* https://khalendara.onrender.com/imports/:splat 200
 /* /index.html 200

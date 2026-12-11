@@ -4,6 +4,8 @@ import { defineConfig } from 'vite'
 import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
+const backend = 'http://localhost:8080'
+const proxy = { '/auth': backend, '/users': backend, '/events': backend, '/imports': backend }
 export default defineConfig({
   plugins: [react(), tailwindcss(), {
     name: 'khalendara-pwa',
@@ -21,7 +23,7 @@ export default defineConfig({
         .replace('__FILES__', JSON.stringify(files)))
     },
   }],
-  server: { proxy: { '/auth': 'http://localhost:8080', '/users': 'http://localhost:8080', '/events': 'http://localhost:8080' } },
-  preview: { proxy: { '/auth': 'http://localhost:8080', '/users': 'http://localhost:8080', '/events': 'http://localhost:8080' } },
+  server: { proxy },
+  preview: { proxy },
 })
 

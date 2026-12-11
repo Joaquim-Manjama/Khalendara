@@ -28,6 +28,7 @@ test('service worker leaves APIs, other origins and mutations to the network', (
   for (const [url, method, mode] of [
     ['/auth/login', 'POST', 'cors'], ['/users/me', 'GET', 'cors'], ['/events', 'GET', 'cors'],
     ['/events/event-1', 'DELETE', 'cors'], ['/api/events', 'GET', 'navigate'],
+    ['/imports/ics', 'GET', 'navigate'], ['/imports/ics/events/feed-1', 'POST', 'cors'],
     ['https://backend.example/events', 'GET', 'cors'],
   ]) {
     let intercepted = false

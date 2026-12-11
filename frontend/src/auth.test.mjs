@@ -5,7 +5,7 @@ import { test, after } from 'node:test'
 import ts from 'typescript'
 const source = await readFile(new URL('./auth.ts', import.meta.url), 'utf8')
 const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } })
-const { authenticate, getCurrentUser, SessionExpiredError, createCalendarEvent, getCalendarEvents, cacheCreatedEvent, deleteCalendarEvent, updateCalendarEvent, importCalendarEvents } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
+const { authenticate, getCurrentUser, SessionExpiredError, createCalendarEvent, getCalendarEvents, cacheCreatedEvent, deleteCalendarEvent, updateCalendarEvent, addCalendarFeed, getSavedCalendarFeeds, syncCalendarFeed } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
 const originalFetch = globalThis.fetch
 after(() => { globalThis.fetch = originalFetch })
 const user = { id: 'user-123', firstName: 'Test', lastName: 'User', email: 'test@example.com' }
@@ -230,57 +230,95 @@ test('all-day events accept null times and preserve their flag on save', async (
   assert.equal(saved.endTime, null)
 })
 
-test('calendar import sends URL and category as JSON and invalidates cached events', async () => {
+test('adding a feed sends its metadata and saves only its ID and title for the current account', async () => {
   const values = new Map()
   globalThis.sessionStorage = {
     getItem: key => values.get(key) ?? null,
     setItem: (key, value) => values.set(key, value),
     removeItem: key => values.delete(key),
   }
-  const saved = { id: 'import-1', title: 'Lecture', description: '', location: 'Campus', date: '2026-10-15', startTime: '12:00', endTime: '13:00', eventCategory: 'WORK' }
-  const url = 'https://example.com/calendar.ics?token=a/b&group=Year%202#calendar'
+  globalThis.localStorage = globalThis.sessionStorage
+  const feed = { id: 'import-1', title: 'Lectures' }
+  const url = 'https://example.com/calendar.ics'
   try {
     globalThis.fetch = async () => Response.json([])
     await getCalendarEvents('import-user')
     globalThis.fetch = async (path, options) => {
-      assert.equal(path, '/events/imports/ics/')
+      assert.equal(path, '/imports/ics')
       assert.equal(options.method, 'POST')
       assert.equal(options.headers['Content-Type'], 'application/json')
-      assert.deepEqual(JSON.parse(options.body), { url, category: 'WORK' })
+      assert.deepEqual(JSON.parse(options.body), { url, title: feed.title, eventCategory: 'WORK' })
       assert.equal(options.credentials, 'include')
       assert.ok(options.signal instanceof AbortSignal)
-      return Response.json([saved])
+      return Response.json({ ...feed, url, eventCategory: 'WORK' })
     }
-    assert.deepEqual(await importCalendarEvents('import-user', ` ${url} `, 'WORK'), [saved])
+    assert.deepEqual(await addCalendarFeed('import-user', ` ${url} `, ' Lectures ', 'WORK'), feed)
+    assert.deepEqual(JSON.parse(values.get('khalendara-calendar-feeds-import-user')), [feed])
+    assert.deepEqual(getSavedCalendarFeeds('import-user'), [feed])
+    assert.deepEqual(getSavedCalendarFeeds('different-user'), [])
     assert.equal(values.has('khalendara-api-events-v3-import-user'), false)
+  } finally {
+    delete globalThis.sessionStorage
+    delete globalThis.localStorage
+  }
+})
+
+test('adding a feed validates the backend URL format and normalizes webcal links', async () => {
+  let requests = 0
+  globalThis.fetch = async () => { requests++; return Response.json(null) }
+  for (const url of ['invalid', 'file:///calendar.ics', 'https://user:password@example.com/calendar.ics',
+    'https://example.com/calendar.ics?token=abc', 'https://example.com/calendar.ics#fragment',
+    'https://example.com:8443/calendar.ics', 'https://example.com/calendar']) {
+    await assert.rejects(addCalendarFeed('import-user', url, 'Lectures', 'WORK'))
+  }
+  await assert.rejects(addCalendarFeed('import-user', 'https://example.com/calendar.ics', 'Lectures', 'UNKNOWN'), /valid category/)
+  await assert.rejects(addCalendarFeed('import-user', 'https://example.com/calendar.ics', ' ', 'WORK'), /calendar name/)
+  assert.equal(requests, 0)
+  globalThis.fetch = async (path, options) => {
+    assert.equal(path, '/imports/ics')
+    assert.deepEqual(JSON.parse(options.body), { url: 'https://example.com/calendar.ics', title: 'Lectures', eventCategory: 'PERSONAL' })
+    return Response.json({ id: 'feed-id', title: 'Lectures' })
+  }
+  assert.deepEqual(await addCalendarFeed('import-user', 'webcal://example.com/calendar.ics', 'Lectures', 'PERSONAL'), { id: 'feed-id', title: 'Lectures' })
+})
+
+test('sync posts to the saved feed and reloads the full calendar after an empty replacement', async () => {
+  const values = new Map()
+  globalThis.sessionStorage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  }
+  const old = { id: 'old-event', title: 'Lecture', description: '', location: 'Campus', date: '2026-10-15', startTime: '12:00', endTime: '13:00', eventCategory: 'WORK' }
+  try {
+    globalThis.fetch = async () => Response.json([old])
+    assert.deepEqual(await getCalendarEvents('import-user'), [old])
+    globalThis.fetch = async (path, options) => {
+      assert.equal(path, '/imports/ics/events/feed%2Fid')
+      assert.equal(options.method, 'POST')
+      assert.equal(options.body, undefined)
+      assert.equal(options.credentials, 'include')
+      assert.ok(options.signal instanceof AbortSignal)
+      return Response.json([])
+    }
+    assert.deepEqual(await syncCalendarFeed('import-user', 'feed/id'), [])
     globalThis.fetch = async path => {
       assert.equal(path, '/events')
-      return Response.json([saved])
+      return Response.json([])
     }
-    assert.deepEqual(await getCalendarEvents('import-user'), [saved])
+    assert.deepEqual(await getCalendarEvents('import-user'), [])
   } finally { delete globalThis.sessionStorage }
 })
 
-test('calendar import validates inputs and supports subscription links', async () => {
-  globalThis.fetch = async () => { assert.fail('Invalid input must not send a request') }
-  for (const url of ['invalid', 'file:///calendar.ics', 'https://user:password@example.com/calendar.ics']) {
-    await assert.rejects(importCalendarEvents('import-user', url, 'WORK'))
-  }
-  await assert.rejects(importCalendarEvents('import-user', 'https://example.com/calendar.ics', 'UNKNOWN'))
-  globalThis.fetch = async (path, options) => {
-    assert.equal(path, '/events/imports/ics/')
-    assert.deepEqual(JSON.parse(options.body), { url: 'https://example.com/calendar.ics', category: 'PERSONAL' })
-    return Response.json([])
-  }
-  assert.deepEqual(await importCalendarEvents('import-user', 'webcal://example.com/calendar.ics', 'PERSONAL'), [])
-})
-
-test('calendar import reports backend failures and rejects malformed event lists', async () => {
+test('calendar feed requests report backend failures and reject malformed responses', async () => {
   globalThis.fetch = async () => Response.json({ message: 'Import failed' }, { status: 400 })
-  await assert.rejects(importCalendarEvents('import-user', 'https://example.com/calendar.ics', 'WORK'), { message: 'Import failed' })
+  await assert.rejects(addCalendarFeed('import-user', 'https://example.com/calendar.ics', 'Lectures', 'WORK'), { message: 'Import failed' })
+  await assert.rejects(syncCalendarFeed('import-user', 'feed-id'), { message: 'Import failed' })
+  globalThis.fetch = async () => Response.json({ id: 'feed-id' })
+  await assert.rejects(addCalendarFeed('import-user', 'https://example.com/calendar.ics', 'Lectures', 'WORK'), /unexpected calendar response/)
   for (const response of [{}, [{ id: 'incomplete' }]]) {
     globalThis.fetch = async () => Response.json(response)
-    await assert.rejects(importCalendarEvents('import-user', 'https://example.com/calendar.ics', 'WORK'), /unexpected import response/)
+    await assert.rejects(syncCalendarFeed('import-user', 'feed-id'), /unexpected sync response/)
   }
 })
 
@@ -293,6 +331,6 @@ test('calendar import preserves backend size and validation error messages', asy
     message,
   ]) {
     globalThis.fetch = async () => Response.json(body, { status: 413 })
-    await assert.rejects(importCalendarEvents('import-user', 'https://example.com/calendar.ics', 'WORK'), { message })
+    await assert.rejects(addCalendarFeed('import-user', 'https://example.com/calendar.ics', 'Lectures', 'WORK'), { message })
   }
 })

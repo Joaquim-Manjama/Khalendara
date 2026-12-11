@@ -82,6 +82,7 @@ export async function createCalendarEvent(payload: EventPayload): Promise<EventD
 
 const EVENT_CACHE_MAX_AGE = 5 * 60 * 1000
 const eventCacheKey = (userId: string) => `khalendara-api-events-v3-${userId}`
+const EVENT_CATEGORIES = ['PERSONAL', 'WORK', 'FAMILY', 'HEALTH', 'SOCIAL', 'FITNESS']
 function isEventDTO(data: unknown): data is EventDTO {
   if (!data || typeof data !== 'object') return false
   const event = data as Record<string, unknown>
@@ -94,7 +95,7 @@ function isEventDTO(data: unknown): data is EventDTO {
       : typeof event.startTime === 'string' && typeof event.endTime === 'string'
         && /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.test(event.startTime)
         && /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.test(event.endTime))
-    && ['PERSONAL', 'WORK', 'FAMILY', 'HEALTH', 'SOCIAL', 'FITNESS'].includes(String(event.eventCategory))
+    && EVENT_CATEGORIES.includes(String(event.eventCategory))
 }
 function readEventCache(userId: string): EventDTO[] | null {
   try {
@@ -148,24 +149,69 @@ export async function updateCalendarEvent(userId: string, eventId: string, paylo
   return data
 }
 
-export async function importCalendarEvents(userId: string, calendarUrl: string, category: string): Promise<EventDTO[]> {
+export interface CalendarFeed {
+  id: string
+  title: string
+}
+
+const feedStorageKey = (userId: string) => `khalendara-calendar-feeds-${userId}`
+
+function isCalendarFeed(value: unknown): value is CalendarFeed {
+  return !!value && typeof value === 'object'
+    && 'id' in value && typeof value.id === 'string' && value.id.trim().length > 0
+    && 'title' in value && typeof value.title === 'string' && value.title.trim().length > 0
+}
+
+export function getSavedCalendarFeeds(userId: string): CalendarFeed[] {
+  try {
+    const feeds: unknown = JSON.parse(localStorage.getItem(feedStorageKey(userId)) ?? '[]')
+    if (Array.isArray(feeds)) return feeds.filter(isCalendarFeed).map(({ id, title }) => ({ id, title }))
+  } catch { /* The feed list can also be held in memory. */ }
+  return []
+}
+
+function invalidateEventCache(userId: string) {
+  try { sessionStorage.removeItem(eventCacheKey(userId)) } catch { /* Storage may be unavailable. */ }
+}
+
+export async function addCalendarFeed(userId: string, calendarUrl: string, title: string, eventCategory: string): Promise<CalendarFeed> {
   const url = calendarUrl.trim().replace(/^webcal:\/\//i, 'https://')
   let parsed: URL
   try { parsed = new URL(url) } catch { throw new Error('Enter a valid calendar URL.') }
   if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Use an HTTP or HTTPS calendar URL.')
   if (parsed.username || parsed.password) throw new Error('Use a calendar URL without a username or password in it.')
-  if (!['PERSONAL', 'WORK', 'FAMILY', 'HEALTH', 'SOCIAL', 'FITNESS'].includes(category)) {
-    throw new Error('Choose a valid category.')
+  if (parsed.port || !parsed.pathname.endsWith('.ics') || /[?#]/.test(parsed.href)) {
+    throw new Error('Enter a direct .ics link on the default port, without a query or fragment.')
   }
-  // A failed import can still have saved some events. Never retain a stale list.
-  try { sessionStorage.removeItem(eventCacheKey(userId)) } catch { /* Storage may be unavailable. */ }
-  const response = await request('/events/imports/ics/', {
+  const name = title.trim()
+  if (!name || name.length > 255) throw new Error('Enter a calendar name of up to 255 characters.')
+  if (!EVENT_CATEGORIES.includes(eventCategory)) throw new Error('Choose a valid category.')
+
+  invalidateEventCache(userId)
+  const response = await request('/imports/ics', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url, category }), signal: AbortSignal.timeout(60000),
+    body: JSON.stringify({ url: parsed.href, title: name, eventCategory }), signal: AbortSignal.timeout(60000),
+  })
+  const data: unknown = await response.json().catch(() => null)
+  if (!isCalendarFeed(data)) {
+    throw new Error('The server returned an unexpected calendar response. Refresh your events before retrying.')
+  }
+  const feed = { id: data.id, title: data.title }
+  try {
+    const existing = getSavedCalendarFeeds(userId).filter(item => item.id !== feed.id)
+    localStorage.setItem(feedStorageKey(userId), JSON.stringify([...existing, feed]))
+  } catch { /* The feed remains available in the current view. */ }
+  return feed
+}
+
+export async function syncCalendarFeed(userId: string, feedId: string): Promise<EventDTO[]> {
+  invalidateEventCache(userId)
+  const response = await request(`/imports/ics/events/${encodeURIComponent(feedId)}`, {
+    method: 'POST', signal: AbortSignal.timeout(60000),
   })
   const data: unknown = await response.json().catch(() => null)
   if (!Array.isArray(data) || !data.every(isEventDTO)) {
-    throw new Error('The server returned an unexpected import response. Refresh your calendar before retrying.')
+    throw new Error('The server returned an unexpected sync response. Refresh your events before retrying.')
   }
   return data
 }

@@ -13,7 +13,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url)
   // Never intercept API traffic, mutations, or other origins.
   if (request.method !== 'GET' || url.origin !== self.location.origin
-      || /^\/(auth|users|events|api)(\/|$)/.test(url.pathname)) return
+      || /^\/(auth|users|events|imports|api)(\/|$)/.test(url.pathname)) return
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).catch(async () => {
       const cache = await caches.open(CACHE)
