@@ -73,20 +73,19 @@ public class EventService {
     public EventDTO createEvent(UserDTO userDTO, EventRequestDTO eventRequestDTO) {
 
         User user = getUser(userDTO);
-
         Event event = convertToEvent(eventRequestDTO);
 
-        List<Event> optionalEvents = eventRepository.findByUserIdAndDate(user.getId(), event.getDate());
+        // OVERLAPPING EVENTS -> not sure whether to prevent them
 
-
-        if (!optionalEvents.isEmpty()) {
-
-            for (Event existingEvent:  optionalEvents) {
-                if (existingEvent.getStartTime().equals(event.getStartTime()) && existingEvent.getEndTime().equals(event.getEndTime())) {
-                    return null;
-                }
-            }
-        }
+//        List<Event> optionalEvents = eventRepository.findByUserIdAndDate(user.getId(), event.getDate());
+//
+//
+//        if (!optionalEvents.isEmpty()) {
+//            for (Event existingEvent:  optionalEvents) {
+//                if (existingEvent.getStartTime().equals(event.getStartTime()) && existingEvent.getEndTime().equals(event.getEndTime()))
+//                    return null; // Return an exception or handle overlapping events in UI
+//            }
+//        }
 
         event.setUser(user);
         user.getEvents().add(event);
@@ -98,7 +97,6 @@ public class EventService {
         Optional<User> optionalUser = userRepository.findById(userDTO.id());
 
         if (optionalUser.isEmpty()) throw AuthException.UserNotFound();
-
         return optionalUser.get();
     }
 

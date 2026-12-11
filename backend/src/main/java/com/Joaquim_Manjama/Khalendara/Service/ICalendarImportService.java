@@ -29,18 +29,20 @@ public class ICalendarImportService {
     EventService eventService;
 
     @Transactional
-    public List<EventDTO> importEvents(UserDTO userDTO, ICalendarImportDTO calendarImportDTO) {
+    public List<EventDTO> importEvents() {
         List<EventDTO> events = new ArrayList<>();
+        String url = "";
+        String category = "";
 
-        String content = fetchCalendarData(calendarImportDTO.url());
-        List<EventRequestDTO> calendar = ICalendarParser.parseCalendar(content, calendarImportDTO.category());
+        String content = fetchCalendarData(url);
+        List<EventRequestDTO> calendar = ICalendarParser.parseCalendar(content, category);
 
         for (EventRequestDTO event : calendar) {
 
             LocalDate eventDate = LocalDate.parse(event.date());
 
             if (!eventDate.isBefore(LocalDate.now())) {
-                events.add(eventService.createEvent(userDTO, event));
+                //events.add(eventService.createEvent(userDTO, event));
             }
         }
 

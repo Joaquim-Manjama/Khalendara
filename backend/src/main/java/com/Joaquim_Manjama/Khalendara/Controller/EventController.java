@@ -47,10 +47,4 @@ public class EventController {
         EventDTO event = eventService.updateEvent(userDTO, id, eventRequestDTO);
         return ResponseEntity.ok(event);
     }
-
-    @PostMapping("/imports/ics/")
-    public ResponseEntity<?> importEvents(@AuthenticationPrincipal UserDTO userDTO, @RequestBody ICalendarImportDTO calendarImportDTO) {
-        List<EventDTO> events = ICalendarImportService.importEvents(userDTO, calendarImportDTO);
-        return ResponseEntity.ok(events);
-    }
 }

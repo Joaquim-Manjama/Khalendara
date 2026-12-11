@@ -1,5 +1,6 @@
 package com.Joaquim_Manjama.Khalendara.Model;
 
+import com.Joaquim_Manjama.Khalendara.Enums.EventCategory;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -20,6 +21,9 @@ public class CalImport {
     private String id;
     private String url;
     private String title;
+
+    @Enumerated(EnumType.STRING)
+    private EventCategory eventCategory;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
