@@ -75,18 +75,6 @@ public class EventService {
         User user = getUser(userDTO);
         Event event = convertToEvent(eventRequestDTO);
 
-        // OVERLAPPING EVENTS -> not sure whether to prevent them
-
-//        List<Event> optionalEvents = eventRepository.findByUserIdAndDate(user.getId(), event.getDate());
-//
-//
-//        if (!optionalEvents.isEmpty()) {
-//            for (Event existingEvent:  optionalEvents) {
-//                if (existingEvent.getStartTime().equals(event.getStartTime()) && existingEvent.getEndTime().equals(event.getEndTime()))
-//                    return null; // Return an exception or handle overlapping events in UI
-//            }
-//        }
-
         event.setUser(user);
         user.getEvents().add(event);
 
@@ -114,7 +102,7 @@ public class EventService {
         );
     }
 
-    private int[] getDateAndTime(EventRequestDTO eventRequestDTO) {
+    private static int[] getDateAndTime(EventRequestDTO eventRequestDTO) {
         int[] dateAndTime = new int[7];
         try {
             int year = Integer.parseInt(eventRequestDTO.date().split("-")[0]);
@@ -160,7 +148,7 @@ public class EventService {
         return dateAndTime;
     }
 
-    private Event convertToEvent(EventRequestDTO eventRequestDTO) {
+    public static Event convertToEvent(EventRequestDTO eventRequestDTO) {
         int[] dateAndTime = getDateAndTime(eventRequestDTO);
         int year = dateAndTime[0];
         int month = dateAndTime[1];

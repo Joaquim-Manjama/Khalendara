@@ -2,6 +2,9 @@ package com.Joaquim_Manjama.Khalendara.Utils;
 
 import com.Joaquim_Manjama.Khalendara.DTO.EventRequestDTO;
 import com.Joaquim_Manjama.Khalendara.Exception.EventException;
+import com.Joaquim_Manjama.Khalendara.Model.CalImport;
+import com.Joaquim_Manjama.Khalendara.Model.Event;
+import com.Joaquim_Manjama.Khalendara.Service.EventService;
 import net.fortuna.ical4j.data.CalendarBuilder;
 import net.fortuna.ical4j.model.Calendar;
 import net.fortuna.ical4j.model.Property;
@@ -21,16 +24,19 @@ import java.util.List;
 
 public class ICalendarParser {
 
-    public static List<EventRequestDTO> parseCalendar(String content, String category) {
+    public static List<Event> parseCalendar(String content, CalImport calImport) throws EventException {
 
-        List<EventRequestDTO> list = new ArrayList<>();
+        List<Event> list = new ArrayList<>();
 
         try {
             Calendar calendar = new CalendarBuilder()
                     .build(new StringReader(content));
 
             for (VEvent event: calendar.<VEvent>getComponents("VEVENT")) {
-                list.add(extractEvent(event, category));
+                EventRequestDTO eventDTO = extractEvent(event, calImport.getEventCategory().toString());
+                Event ev = EventService.convertToEvent(eventDTO);
+                ev.setCalImport(calImport);
+                list.add(ev);
             }
         } catch (Exception e) {
             throw EventException.EventImportFailed();

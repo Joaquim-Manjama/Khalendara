@@ -17,6 +17,10 @@ public class ImportException extends RuntimeException {
         return new ImportException(HttpStatus.BAD_REQUEST, "Invalid URL");
     }
 
+    public static ImportException ICSCalendarNotFound() {
+        return new ImportException(HttpStatus.NOT_FOUND, "ICS Calendar Not Found");
+    }
+
     public static ImportException FileTooLarge() {
         return new ImportException(HttpStatus.CONTENT_TOO_LARGE, "File must be 1 MB or less");
     }

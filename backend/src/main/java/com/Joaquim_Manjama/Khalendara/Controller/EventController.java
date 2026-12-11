@@ -2,11 +2,9 @@ package com.Joaquim_Manjama.Khalendara.Controller;
 
 import com.Joaquim_Manjama.Khalendara.DTO.EventDTO;
 import com.Joaquim_Manjama.Khalendara.DTO.EventRequestDTO;
-import com.Joaquim_Manjama.Khalendara.DTO.ICalendarImportDTO;
 import com.Joaquim_Manjama.Khalendara.DTO.UserDTO;
 import com.Joaquim_Manjama.Khalendara.Service.EventService;
 import com.Joaquim_Manjama.Khalendara.Service.ICalendarImportService;
-import com.Joaquim_Manjama.Khalendara.Utils.ICalendarParser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;

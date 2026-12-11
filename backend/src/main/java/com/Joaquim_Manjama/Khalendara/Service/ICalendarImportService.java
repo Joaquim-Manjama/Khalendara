@@ -1,16 +1,8 @@
 package com.Joaquim_Manjama.Khalendara.Service;
 
-import com.Joaquim_Manjama.Khalendara.DTO.EventDTO;
-import com.Joaquim_Manjama.Khalendara.DTO.EventRequestDTO;
-import com.Joaquim_Manjama.Khalendara.DTO.ICalendarImportDTO;
-import com.Joaquim_Manjama.Khalendara.DTO.UserDTO;
 import com.Joaquim_Manjama.Khalendara.Exception.EventException;
 import com.Joaquim_Manjama.Khalendara.Exception.ImportException;
-import com.Joaquim_Manjama.Khalendara.Utils.ICalendarParser;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -18,38 +10,11 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 
 @Service
 public class ICalendarImportService {
 
-    @Autowired
-    EventService eventService;
-
-    @Transactional
-    public List<EventDTO> importEvents() {
-        List<EventDTO> events = new ArrayList<>();
-        String url = "";
-        String category = "";
-
-        String content = fetchCalendarData(url);
-        List<EventRequestDTO> calendar = ICalendarParser.parseCalendar(content, category);
-
-        for (EventRequestDTO event : calendar) {
-
-            LocalDate eventDate = LocalDate.parse(event.date());
-
-            if (!eventDate.isBefore(LocalDate.now())) {
-                //events.add(eventService.createEvent(userDTO, event));
-            }
-        }
-
-        return events;
-    }
-
-    private static String fetchCalendarData(String url) {
+    public String fetchCalendarData(String url) {
 
         try (HttpClient client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
