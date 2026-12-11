@@ -28,4 +28,8 @@ public class ImportException extends RuntimeException {
     public static ImportException PortNotAllowed() {
         return new ImportException(HttpStatus.METHOD_NOT_ALLOWED, "Port not allowed");
     }
+
+    public static ImportException NotYourCalendar() {
+        return new ImportException(HttpStatus.FORBIDDEN, "You are not the owner of this calendar");
+    }
 }

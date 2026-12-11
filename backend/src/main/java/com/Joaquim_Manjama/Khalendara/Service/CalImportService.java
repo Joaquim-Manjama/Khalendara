@@ -44,11 +44,16 @@ public class CalImportService {
     }
 
     @Transactional
-    public List<EventDTO> importEvents(String id) {
+    public List<EventDTO> importEvents(String id, UserDTO userDTO) {
         Optional<CalImport> possibleCalendar = calImportRepository.findById(id);
 
         if (possibleCalendar.isPresent()) {
             CalImport calImport = possibleCalendar.get();
+
+            String userId = calImport.getUser().getId();
+
+            if (!userId.equals(userDTO.id())) throw ImportException.NotYourCalendar();
+
             String content = ICSCalendarImportService.fetchCalendarData(calImport.getUrl());
             List<Event> events = ICalendarParser.parseCalendar(content, calImport);
             eventRepository.saveAll(events);

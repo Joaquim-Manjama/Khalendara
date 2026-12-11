@@ -27,8 +27,8 @@ public class CalImportController {
     }
 
     @PostMapping("/ics/events/{id}")
-    public ResponseEntity<?> importEvents(@PathVariable String id) {
-        List<EventDTO> events = calImportService.importEvents(id);
+    public ResponseEntity<?> importEvents(@PathVariable String id, @AuthenticationPrincipal UserDTO userDTO) {
+        List<EventDTO> events = calImportService.importEvents(id, userDTO);
         return new ResponseEntity<>(events, HttpStatus.OK);
     }
 
