@@ -38,6 +38,7 @@ public class EventService {
             Event newEvent = convertToEvent(eventRequestDTO);
             newEvent.setId(oldEvent.getId());
             newEvent.setUser(oldEvent.getUser());
+            newEvent.setCalImport(oldEvent.getCalImport());
 
             eventRepository.save(newEvent);
 
