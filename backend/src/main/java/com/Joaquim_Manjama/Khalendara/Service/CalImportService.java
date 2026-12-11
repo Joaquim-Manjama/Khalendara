@@ -33,12 +33,14 @@ public class CalImportService {
     @Autowired
     private EventRepository eventRepository;
 
+    @Transactional
     public CalImportDTO addCalImportById(CalImportRequestDTO calImportRequestDTO, UserDTO userDTO) {
         User user = getUser(userDTO);
         CalImport calImport = convertToEntity(calImportRequestDTO);
         calImport.setUser(user);
-        importEvents(calImport.getId());
-        return convertToDTO(calImportRepository.save(calImport));
+        CalImport calendar = calImportRepository.save(calImport);
+        importEvents(calendar.getId());
+        return convertToDTO(calendar);
     }
 
     @Transactional

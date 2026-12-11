@@ -36,6 +36,7 @@ public class ICalendarParser {
                 EventRequestDTO eventDTO = extractEvent(event, calImport.getEventCategory().toString());
                 Event ev = EventService.convertToEvent(eventDTO);
                 ev.setCalImport(calImport);
+                ev.setUser(calImport.getUser());
                 list.add(ev);
             }
         } catch (Exception e) {
